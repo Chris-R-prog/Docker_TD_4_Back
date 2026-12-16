@@ -1,5 +1,8 @@
 name: Tests du back
-on: push
+on:
+  push:
+    branches:
+      - develop
 
 permissions:
   contents: read
@@ -22,6 +25,12 @@ jobs:
 
       - name: Générer le client Prisma
         run: npx prisma generate
+
+      - name: Observer le masquage du secret
+        env:
+          TD_SECRET_DEMO: ${{ secrets.TD_SECRET_DEMO }}
+        run: |
+          echo "Secret de test : $TD_SECRET_DEMO"
 
       - name: Lancer les tests
         run: npm test -- --runInBand > tests.log 2>&1

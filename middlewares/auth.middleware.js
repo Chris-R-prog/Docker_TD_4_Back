@@ -1,16 +1,20 @@
 const jwt = require('jsonwebtoken');
 
 exports.requireAuth = (req, res, next) => {
-  const auth = req.headers.authorization;
-  if (!auth || !auth.startsWith('Bearer ')) {
+  const token = /^Bearer\s+(\S+)$/i.exec(req.get('Authorization') ?? '')?.[1];
+  if (!token) {
     return res.status(401).json({ message: 'Non authentifié' });
   }
-  const token = auth.split(' ')[1];
+  let decoded;
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'changeme');
-    req.userId = decoded.userId;
-    next();
-  } catch (err) {
-    return res.status(401).json({ message: 'Token invalide' });
+    decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+  } catch {
+    return res.status(401).json({ message: 'Session invalide ou expirée.' });
   }
+  if (!Number.isSafeInteger(decoded?.userId) || decoded.userId < 1 || !Number.isFinite(decoded.exp)) {
+    return res.status(401).json({ message: 'Session invalide ou expirée.' });
+  }
+
+  req.userId = decoded.userId;
+  next();
 };

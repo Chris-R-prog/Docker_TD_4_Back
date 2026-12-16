@@ -21,29 +21,28 @@ exports.deleteAd = async (req, res) => {
 
 exports.createAd = async (req, res) => {
   try {
-    const { titre, adresse, places, date } = req.body;
-    if (!titre || !adresse || !places || !date) {
+    const { titre, adresse, places, date } = req.body ?? {};
+    if (typeof titre !== 'string' || !titre.trim() ||
+        typeof adresse !== 'string' || !adresse.trim() || !places || !date) {
       return res.status(400).json({ message: 'Tous les champs sont requis' });
     }
-    // Géocodage via Nominatim
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(adresse)}`;
-    const geoRes = await fetch(url);
-    const geoData = await geoRes.json();
-    if (!geoData[0]) {
-      return res.status(400).json({ message: "Adresse non géocodable" });
+    const nombreDePlaces = typeof places === 'string' ? Number(places) : places;
+    if (!Number.isInteger(nombreDePlaces) || nombreDePlaces < 1 || nombreDePlaces > 2147483647) {
+      return res.status(400).json({ message: 'Le nombre de places doit être un entier positif.' });
     }
-    const latitude = parseFloat(geoData[0].lat);
-    const longitude = parseFloat(geoData[0].lon);
+    const dateAnnonce = typeof date === 'string' ? new Date(date) : null;
+    if (!dateAnnonce || Number.isNaN(dateAnnonce.getTime())) {
+      return res.status(400).json({ message: 'La date est invalide.' });
+    }
+
     // Transaction : création annonce + inscription créateur
     const result = await prisma.$transaction(async (tx) => {
       const ad = await tx.ad.create({
         data: {
-          titre,
-          adresse,
-          latitude,
-          longitude,
-          places: Number(places),
-          date: new Date(date),
+          titre: titre.trim(),
+          adresse: adresse.trim(),
+          places: nombreDePlaces,
+          date: dateAnnonce,
           userId: req.userId,
         },
       });
@@ -62,7 +61,8 @@ exports.createAd = async (req, res) => {
     });
     res.status(201).json(result);
   } catch (err) {
-    res.status(500).json({ message: 'Erreur serveur', error: err.message });
+    console.error('Échec de la création d’une annonce', err);
+    res.status(500).json({ message: 'La publication de l’annonce a échoué.' });
   }
 };
 
@@ -75,7 +75,10 @@ exports.getAds = async (req, res) => {
     if (date) where.date = { equals: new Date(date) };
     const ads = await prisma.ad.findMany({
       where,
-      include: { user: { select: { id: true, prenom: true, nom: true, niveau: true } } },
+      include: {
+        user: { select: { id: true, prenom: true, nom: true, niveau: true } },
+        _count: { select: { inscriptions: true } },
+      },
       orderBy: { date: 'asc' },
     });
     // Ne renvoyer que les champs utiles côté front
@@ -87,6 +90,7 @@ exports.getAds = async (req, res) => {
       longitude: ad.longitude,
       date: ad.date,
       places: ad.places,
+      placesRestantes: Math.max(0, ad.places - ad._count.inscriptions),
       user: ad.user
     }));
     res.json(sanitized);

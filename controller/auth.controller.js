@@ -3,7 +3,6 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
 const prisma = new PrismaClient();
-const JWT_SECRET = process.env.JWT_SECRET || 'changeme';
 
 exports.register = async (req, res) => {
   try {
@@ -31,7 +30,10 @@ exports.login = async (req, res) => {
     if (!user) return res.status(401).json({ message: 'Identifiants invalides' });
     const valid = await bcrypt.compare(password, user.password);
     if (!valid) return res.status(401).json({ message: 'Identifiants invalides' });
-    const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: '7d',
+    });
     res.json({ token, user: { id: user.id, nom: user.nom, prenom: user.prenom, niveau: user.niveau, email: user.email, adresse: user.adresse } });
   } catch (err) {
     res.status(500).json({ message: 'Erreur serveur', error: err.message });

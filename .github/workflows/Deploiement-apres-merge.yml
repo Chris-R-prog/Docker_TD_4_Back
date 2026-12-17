@@ -1,0 +1,16 @@
+name: lancer la démo Infra
+
+on: 
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+jobs: 
+  lancer-demo:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Déclencher le workflow Infra
+        run: gh workflow run deployment-demo.yml --repo Chris-R-Prog/Docker_TD4_Infra --ref main
+        env:
+           GH_TOKEN: ${{ secrets.INFRA_WORKFLOW_TOKEN }}

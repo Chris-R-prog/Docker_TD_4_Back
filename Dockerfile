@@ -14,6 +14,10 @@ COPY prisma ./prisma
 #installe exactement le package-lock.json
 RUN npm ci
 
+ARG PRISMA_SCHEMA=prisma/schema.prisma
+
+RUN npx prisma generate --schema "$PRISMA_SCHEMA"
+
 #COPIE DU CODE
 COPY . .
 

@@ -29,7 +29,7 @@ if (require.main === module) {
     throw new Error('Une valeur JWT_SECRET doit être configurée pour démarrer.');
   }
   const PORT = process.env.PORT || 4000;
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`Serveur backend lancé sur le port ${PORT}`);
   });
 }

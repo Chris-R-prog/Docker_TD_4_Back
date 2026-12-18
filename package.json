@@ -5,7 +5,8 @@
   "main": "app.js",
   "scripts": {
     "test": "jest",
-    "start": "node app.js"
+    "start": "node app.js",
+    "start:render": "prisma migrate deploy --schema prisma/Postgresql/schema.prisma && node app.js"
   },
   "keywords": [],
   "author": "",
